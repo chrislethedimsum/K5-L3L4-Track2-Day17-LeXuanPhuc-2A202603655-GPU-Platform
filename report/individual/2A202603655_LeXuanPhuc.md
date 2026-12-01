@@ -65,6 +65,17 @@ Tất cả 5 checkpoint **CP1–CP5** đã hoàn thành đầy đủ.
   - [03-kueue-gpu-quota.yaml](../../submission/s3/manifests/03-kueue-gpu-quota.yaml) (Kueue `ResourceFlavor`, `ClusterQueue` 6 GPU, `LocalQueue` `sorting-prod`/`retrain-batch`, `PodDisruptionBudget`)
 - **Kết quả kiểm tra S3:** `.venv/bin/python run.py s3 check` đạt **22/22 checks pass**.
 
+### Phần Bonus (thực hiện thêm 9/10 điểm theo RUBRIC.md)
+
+- **YOLOX-tiny (+6đ: setup +2 / tối ưu +2 / ONNX Runtime GPU +2):** [SETUP-yolox.md](../../submission/yolox/SETUP-yolox.md) · [bench_yolox.py](../../submission/yolox/bench_yolox.py) · [yolox.json](../../results/bonus/yolox.json)
+  - Dựng không cần `pip install -e .`, xử lý lỗi thiếu `thop` trong `model_utils.py`, `weights_only=False`, cache `exp.get_model()` và `dynamo=False` khi export ONNX.
+  - Trên Tesla T4: `pytorch_fp32_b1 = 95.3 img/s` → `pytorch_fp16_cl_b16 = 851.5 img/s` (**8.94×**); đo phân rã `batch=16` chỉ ra nút thắt nằm trên 2 vCPU (`cpu_preproc 26.32 ms` + `cpu_postproc_nms 30.71 ms` = `69.7%`, còn GPU forward chỉ `17.02 ms` = `20.8%`).
+  - Export ONNX (`20.29 MB`) chạy với `CUDAExecutionProvider` (`onnxruntime-gpu 1.32.0`): `ort_fp32_b1 = 5.54 ms` (`180.6 img/s`, nhanh hơn `1.90×` PyTorch `b1`), độ lệch `max_abs_diff = 1.84e-3` và khớp 100% detections trên `dog.jpg`.
+- **`gloo` all-reduce (+2đ) & Ray local (+1đ):** [BONUS_S2.md](../../submission/bonus/BONUS_S2.md) · [bench_gloo_allreduce.py](../../submission/bonus/bench_gloo_allreduce.py) · [gloo_allreduce.json](../../results/bonus/gloo_allreduce.json) · [bench_ray_shard.py](../../submission/bonus/bench_ray_shard.py) · [ray_shard.json](../../results/bonus/ray_shard.json)
+  - `gloo` all-reduce (`N = 2, 3, 4`; `S = 4, 16, 64 MB`) so với công thức ring $\frac{2(N-1)}{N}\frac{S}{B_{\text{ref}}}$ ($B_{\text{ref}} = 4,462.3\text{ MB/s}$): ở 64 MB tỷ lệ đo/lý thuyết là `1.00×` (`N=2`), `1.37×` (`N=3`), `1.80×` (`N=4`) do chia sẻ loopback `lo0` và memory bus.
+  - Ray local (`ray 2.60.1`, 4 workers): cold total `4.591 s` (`ray.init = 4.036 s`), warm median **`0.545 s`** (nhanh hơn **2.01×** so với `multiprocessing` `spawn` `1.097 s`, giữ `imbalance = 1.03×`, `0` mất/trùng).
+- *Lưu ý:* Mục bonus `+1đ` tự cài driver/CUDA trên GPU local không áp dụng do laptop cá nhân dùng Apple Silicon (không có GPU NVIDIA).
+
 ---
 
 ## 4. Quyết định kỹ thuật
@@ -89,7 +100,7 @@ Tất cả 5 checkpoint **CP1–CP5** đã hoàn thành đầy đủ.
 ## 6. Tự đánh giá
 
 - **Đối chiếu CP1–CP5:** Đã hoàn tất 5/5 checkpoint: `run.py status` đạt **14/14**, `run.py s3 check` đạt **22/22**, `shasum -a 256 -c FROZEN.sha256` đạt **15/15 OK**.
-- **Điểm tự kiểm script (`run.py grade`):** đạt **67/67 điểm phần script (ước tính công khai)** gồm `25/25` S1 + `30/30` S2 + `12/12` S3. Lưu ý đây chỉ là ước tính phần script (phần chấm chính thức còn có seed ẩn của `policy_queue`, ngưỡng S1 sẽ hiệu chuẩn sau và **33 điểm TA chấm nội dung + vấn đáp 2 phút**).
+- **Điểm tự kiểm script (`run.py grade`):** đạt **67/67 điểm phần script (ước tính công khai)** gồm `25/25` S1 + `30/30` S2 + `12/12` S3. Ngoài ra đã hoàn thành **9/10 điểm bonus** (YOLOX `+6đ`, `gloo` all-reduce `+2đ`, Ray local `+1đ`; mục tự cài driver CUDA local `+1đ` không áp dụng trên Apple Silicon Mac). Lưu ý đây chỉ là ước tính phần script (phần chấm chính thức còn có seed ẩn của `policy_queue`, ngưỡng S1 sẽ hiệu chuẩn sau và **33 điểm TA chấm nội dung + vấn đáp 2 phút**).
 - **Sử dụng công cụ AI:** Đã sử dụng trợ lý AI (Antigravity) để kiểm tra môi trường, hỗ trợ tự động hóa chạy lệnh Colab/laptop, cài đặt khung code cho S1/S2/S3 và hệ thống hóa tài liệu; toàn bộ số liệu benchmark, profile, matrix, scaling, shard và mô phỏng autoscale đều được chạy thật từ `run.py` trên Tesla T4 và laptop cá nhân, giữ nguyên file JSON gốc và đã tự rà soát lại logic từng con số để sẵn sàng vấn đáp.
 
 ---
