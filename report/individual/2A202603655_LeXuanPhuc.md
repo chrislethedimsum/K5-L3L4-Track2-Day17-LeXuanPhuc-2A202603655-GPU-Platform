@@ -7,7 +7,7 @@
 - **Lớp:** H201
 - **Email:** `26ai.phuclx@vinuni.edu.vn`
 - **Link repo bài nộp:** https://github.com/chrislethedimsum/K5-L3L4-Track2-Day17-LeXuanPhuc-2A202603655-GPU-Platform
-- **Ngày học Day17 theo lịch lớp:** [Cập nhật trước khi nộp]
+- **Ngày học Day17 theo lịch lớp:** 1/12/2026
 - **Môi trường S1 (GPU):** Google Colab — NVIDIA `Tesla T4` (`15360 MiB`, Compute Capability `[7, 5]` / `sm_75`), Driver `580.82.07`, CUDA `13.0`, cuDNN `92800`, PyTorch `2.14.1+cu130`, Python `3.13.16`, `Linux 6.6.159+`, `2 vCPU` ([env.json](../../results/env.json))
 - **Môi trường S2/S3 (Laptop):** macOS `Darwin 24.6.0` (`arm64`, 14 CPU cores), Python `3.12.16` trong `.venv` (`numpy 2.5.5`, `PyYAML 6.0.4`), start method `spawn` ([local.json](../../results/local.json))
 - **Nguồn S1:** 100% số đo thật chạy trực tiếp trên GPU Tesla T4 (không dùng fixture dự phòng); toàn bộ file JSON raw được trích xuất nguyên vẹn kèm kiểm tra SHA-256 từ Colab về repo cục bộ.
