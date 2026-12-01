@@ -68,22 +68,27 @@ def make_optimizer(model):
 
 def train_loader():
     return torch.utils.data.DataLoader(ParcelImages("train"), batch_size=BATCH_SIZE,
-                                       shuffle=True, num_workers=NUM_WORKERS)
+                                       shuffle=True, num_workers=NUM_WORKERS, pin_memory=True)
 
 
 def infer_loader():
     return torch.utils.data.DataLoader(ParcelImages("test"), batch_size=INFER_BATCH,
-                                       shuffle=False, num_workers=NUM_WORKERS)
+                                       shuffle=False, num_workers=NUM_WORKERS, pin_memory=True)
 
 
 def train_one_epoch(model, opt, loader, device) -> list[float]:
     model.train()
     use_cuda = device.type == "cuda"
+    if use_cuda:
+        torch.backends.cudnn.benchmark = True
+        model.to(memory_format=torch.channels_last)
     scaler = torch.amp.GradScaler("cuda", enabled=use_cuda)
     loss_tensors = []
     for x, y in loader:
-        x = _preprocess_on_device(x.to(device))
-        y = y.to(device)
+        x = _preprocess_on_device(x.to(device, non_blocking=True))
+        y = y.to(device, non_blocking=True)
+        if use_cuda:
+            x = x.to(memory_format=torch.channels_last)
         opt.zero_grad(set_to_none=True)
         with torch.amp.autocast("cuda", dtype=torch.float16, enabled=use_cuda):
             loss = F.cross_entropy(model(x), y)
@@ -97,15 +102,15 @@ def train_one_epoch(model, opt, loader, device) -> list[float]:
 
 
 def prepare_for_inference(model, device):
-    model = model.to(device).eval()
     if device.type == "cuda":
-        model = model.half()
-    return model
+        torch.backends.cudnn.benchmark = True
+        return model.to(device=device, dtype=torch.float16, memory_format=torch.channels_last).eval()
+    return model.to(device).eval()
 
 
 @torch.no_grad()
 def infer_step(model, x):
     x = _preprocess_on_device(x)
     if x.device.type == "cuda":
-        x = x.half()
+        x = x.to(dtype=torch.float16, memory_format=torch.channels_last)
     return model(x)
