@@ -1,0 +1,157 @@
+{
+  "fingerprint": {
+    "python": "3.13.16",
+    "os": "Linux 6.6.159+",
+    "machine": "x86_64",
+    "cpu_count": 2,
+    "node_hash": "38c68ada4de7",
+    "time": 1796130053.7617216,
+    "nvidia_smi": {
+      "name": "Tesla T4",
+      "driver": "580.82.07",
+      "memory": "15360 MiB",
+      "uuid_hash": "95a2ec5bdbfe"
+    },
+    "torch": "2.14.1+cu130",
+    "torch_cuda": "13.0",
+    "torch_hip": null,
+    "cuda_available": true,
+    "gpu": "Tesla T4",
+    "capability": [
+      7,
+      5
+    ],
+    "cudnn": 92800,
+    "mps_available": false
+  },
+  "packages": {
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "cv2": "4.14.0"
+  },
+  "yolox_tag": "0.3.0",
+  "weights_url": "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_tiny.pth",
+  "detections_pytorch": [
+    {
+      "class": "bicycle",
+      "score": 0.8874,
+      "bbox_416": [
+        67.3,
+        70.6,
+        303.7,
+        226.8
+      ]
+    },
+    {
+      "class": "car",
+      "score": 0.699,
+      "bbox_416": [
+        254.9,
+        44.0,
+        372.8,
+        91.8
+      ]
+    },
+    {
+      "class": "cat",
+      "score": 0.5552,
+      "bbox_416": [
+        71.0,
+        118.1,
+        168.0,
+        292.8
+      ]
+    }
+  ],
+  "detections_ort": [
+    {
+      "class": "bicycle",
+      "score": 0.8874,
+      "bbox_416": [
+        67.3,
+        70.6,
+        303.7,
+        226.8
+      ]
+    },
+    {
+      "class": "car",
+      "score": 0.699,
+      "bbox_416": [
+        254.9,
+        44.0,
+        372.8,
+        91.8
+      ]
+    },
+    {
+      "class": "cat",
+      "score": 0.5552,
+      "bbox_416": [
+        71.0,
+        118.1,
+        168.0,
+        292.8
+      ]
+    }
+  ],
+  "pytorch_variants": {
+    "pytorch_fp32_b1": {
+      "batch": 1,
+      "median_ms": 10.49361250079528,
+      "p95_ms": 12.633823000214761,
+      "img_s": 95.29606700497212
+    },
+    "pytorch_fp32_b16": {
+      "batch": 16,
+      "median_ms": 39.79574299955857,
+      "p95_ms": 40.163916999517824,
+      "img_s": 402.053053769532
+    },
+    "pytorch_fp16_b16": {
+      "batch": 16,
+      "median_ms": 23.783112500495918,
+      "p95_ms": 24.005171000681003,
+      "img_s": 672.7462605942084
+    },
+    "pytorch_fp16_cl_b16": {
+      "batch": 16,
+      "median_ms": 18.790545999763708,
+      "p95_ms": 19.01946600082738,
+      "img_s": 851.4920215836837
+    }
+  },
+  "breakdown_fp16_cl_b16": {
+    "cpu_preproc_ms": 26.322546998926555,
+    "h2d_ms": 7.808416999978363,
+    "gpu_forward_ms": 17.019109000102617,
+    "cpu_postproc_nms_ms": 30.714089500179398
+  },
+  "onnx": {
+    "providers_requested": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+    ],
+    "providers_active": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+    ],
+    "onnx_mb": 20.29,
+    "max_abs_diff": 0.00183868408203125,
+    "mean_abs_diff": 2.0561467408697354e-06,
+    "bench": {
+      "ort_fp32_b1": {
+        "batch": 1,
+        "median_ms": 5.535715000405617,
+        "p95_ms": 10.957892998703755,
+        "img_s": 180.64513796803618
+      },
+      "ort_fp32_b16": {
+        "batch": 16,
+        "median_ms": 49.986556999101595,
+        "p95_ms": 51.77318399910291,
+        "img_s": 320.08605834339755
+      }
+    }
+  }
+}
