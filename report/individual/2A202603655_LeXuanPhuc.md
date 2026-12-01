@@ -4,8 +4,8 @@
 
 - **Họ và tên:** Lê Xuân Phúc
 - **MSSV:** `2A202603655` (đã khai báo tại [submission/student.txt](../../submission/student.txt))
-- **Lớp:** [Cập nhật trước khi nộp]
-- **Email:** `xuanphucchrisle@gmail.com`
+- **Lớp:** H201
+- **Email:** `26ai.phuclx@vinuni.edu.vn`
 - **Link repo bài nộp:** https://github.com/chrislethedimsum/K5-L3L4-Track2-Day17-LeXuanPhuc-2A202603655-GPU-Platform
 - **Ngày học Day17 theo lịch lớp:** [Cập nhật trước khi nộp]
 - **Môi trường S1 (GPU):** Google Colab — NVIDIA `Tesla T4` (`15360 MiB`, Compute Capability `[7, 5]` / `sm_75`), Driver `580.82.07`, CUDA `13.0`, cuDNN `92800`, PyTorch `2.14.1+cu130`, Python `3.13.16`, `Linux 6.6.159+`, `2 vCPU` ([env.json](../../results/env.json))
@@ -17,6 +17,7 @@
 ## 2. Tóm tắt cách làm
 
 Bài lab đi theo mạch dữ liệu thực nghiệm xuyên suốt **CP1 → CP5**:
+
 1. **CP1 (Chuẩn bị):** Khai báo MSSV `2A202603655`, kiểm tra môi trường GPU trên Colab và môi trường `spawn` + IO server trên laptop.
 2. **CP2 / S1 (1 GPU):** Vẽ stack từ phần cứng T4 đến PyTorch, chạy `baseline` và `profile` để định vị nút thắt (`data_wait = 5.96 ms` vs `move+compute = 16.52 ms`), rồi thực hiện 5 lượt thay đổi tuần tự mỗi lần 1 yếu tố (gồm 1 thử nghiệm không giúp ích `workers8` và 4 lượt cải thiện `batch`, `gpu_preproc`, `amp`, `channels_last`), đưa inference từ `1,732.7 img/s` lên **`29,024.7 img/s`** (**16.75×**) và giữ `agreement = 0.9975`.
 3. **CP3 / S2 (Song song trên laptop):** Lưu và commit dự đoán trước khi đo (`n_workers = 8`), sửa `demo_spawn.py` và `executors.py` (`spawn` + `asyncio`), đo đủ 12/12 ô matrix cho W1/W2/W3 và đường scaling W1 (`1, 2, 4, 8` process, fit Amdahl `s = 0.0383`).
