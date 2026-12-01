@@ -1,0 +1,48 @@
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: ResourceFlavor
+metadata:
+  name: t4-gpu
+spec:
+  nodeLabels:
+    nvidia.com/gpu.product: Tesla-T4
+---
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: ClusterQueue
+metadata:
+  name: gpu-pool
+spec:
+  namespaceSelector: {}
+  resourceGroups:
+    - coveredResources: ["nvidia.com/gpu"]
+      flavors:
+        - name: t4-gpu
+          resources:
+            - name: "nvidia.com/gpu"
+              nominalQuota: 6
+---
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: LocalQueue
+metadata:
+  name: sorting-prod
+  namespace: logix-sorting
+spec:
+  clusterQueue: gpu-pool
+---
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: LocalQueue
+metadata:
+  name: retrain-batch
+  namespace: ml-training
+spec:
+  clusterQueue: gpu-pool
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gpu-classifier-pdb
+  namespace: logix-sorting
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: gpu-classifier

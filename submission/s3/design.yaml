@@ -1,0 +1,80 @@
+# Section 3 · machine-readable half of your design. The checker recomputes every number here.
+app:
+  name: "LogiX-VN Parcel Sorting Vision (100x)"
+  one_line: "Real-time parcel image classification and chute routing across 100 sorting hubs (600 conveyor cameras)."
+
+load:
+  peak_rps: 6000
+  peak_to_avg: 4.0
+  slo_p95_ms: 120
+  assumption_why: >
+    100 sorting hubs x 6 conveyor cameras x 10 parcels/s peak during 17:00-21:00 cut-off
+    (4x average of 1,500 req/s); belt moves 1.5 m/s with 0.4 m camera-to-diverter distance
+    (266 ms total mechanical+network budget -> 120 ms p95 SLO for the classification pipeline).
+
+tiers:
+  - name: "api-gateway"
+    kind: "Deployment"
+    bound: "io"
+    load_share: 1.0
+    per_replica_rps: 1200
+    target_util: 0.7
+    replicas_peak: 8
+    replicas_min: 2
+    latency_s: 0.015
+    in_flight: 90.0
+    cold_start_s: 5
+    scale_signal: "concurrency"
+    gpu: {type: "none", per_replica: 0, sharing: "none"}
+
+  - name: "gpu-classifier"
+    kind: "InferenceService"
+    bound: "gpu"
+    load_share: 1.0
+    per_replica_rps: 3000
+    target_util: 0.7
+    replicas_peak: 3
+    replicas_min: 2
+    latency_s: 0.012
+    in_flight: 72.0
+    cold_start_s: 25
+    scale_signal: "queue_depth"
+    gpu: {type: "NVIDIA-T4", per_replica: 1, sharing: "dedicated"}
+
+  - name: "routing-writer"
+    kind: "Deployment"
+    bound: "cpu"
+    load_share: 1.0
+    per_replica_rps: 1000
+    target_util: 0.7
+    replicas_peak: 9
+    replicas_min: 3
+    latency_s: 0.020
+    in_flight: 120.0
+    cold_start_s: 8
+    scale_signal: "queue_depth"
+    gpu: {type: "none", per_replica: 0, sharing: "none"}
+
+evidence:
+  from_s1: {X_gpu_img_s: 29024.66, T_cold_s: 0.3036}
+  from_s2: {queue_policy_p95_wait_s: 2.0, cpu_policy_p95_wait_s: 226.0}
+
+cost:
+  gpu_hour_usd: 0.55
+  gpu_hours_per_day_min: 48
+  gpu_hours_per_day_peak: 72
+  usd_per_1k_requests: 0.00031
+
+failure_modes:
+  - what: "Mega-hub burst skew or partition imbalance (e.g. 11.11 HCM hub spike exceeds single queue shard)"
+    detect: "Per-shard Kafka consumer lag > 200 msgs or shard imbalance > 1.25x for 10s"
+    respond: "Shard by full unique parcel_id with BLAKE2b (imbalance <= 1.03x) and spill overflow bursts to regional hub queue"
+  - what: "GPU pod Running-but-not-Ready during sudden burst (25s container/CUDA/weight init cold start)"
+    detect: "queue_depth > 120 while gpu-classifier ready < desired and readinessProbe /readyz returns 503"
+    respond: "Keep replicas_min=2 (4,200-6,000 rps warm capacity) + scheduled pre-warm at 16:45 + block traffic until /readyz warms FP16 model"
+  - what: "Silent FP16 numerical drift or dirty camera lens causing misrouted parcels"
+    detect: "Shadow fp32 canary agreement < 0.98 or low-confidence (< 0.65) ratio > 3% in 1-min window"
+    respond: "Auto-route low-confidence/outlier parcels to manual exception chute and roll back model version via InferenceService traffic split"
+  - what: "Tesla T4 thermal throttling or CUDA OOM causing p95 latency breach (> 120 ms)"
+    detect: "InferenceService p95 latency > 90 ms for 30s or DCGM GPU temp > 82 C / Xid OOM alert"
+    respond: "Cap dynamic micro-batch size at 32, cordon affected GPU node, drain to healthy replicas, and spin up spare T4 node"

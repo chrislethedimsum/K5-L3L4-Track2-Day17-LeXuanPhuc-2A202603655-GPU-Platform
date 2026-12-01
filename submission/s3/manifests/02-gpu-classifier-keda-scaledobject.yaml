@@ -1,0 +1,41 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: gpu-classifier-queue-scaler
+  namespace: logix-sorting
+spec:
+  scaleTargetRef:
+    name: gpu-classifier
+  pollingInterval: 5
+  cooldownPeriod: 180
+  minReplicaCount: 2
+  maxReplicaCount: 6
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          policies:
+            - type: Pods
+              value: 2
+              periodSeconds: 15
+        scaleDown:
+          stabilizationWindowSeconds: 180
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 60
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka-broker.logix-sorting.svc:9092
+        consumerGroup: gpu-classifier-group
+        topic: parcel-images-uint8
+        lagThreshold: "120"
+        offsetResetPolicy: latest
+    - type: cron
+      metadata:
+        timezone: Asia/Ho_Chi_Minh
+        start: 45 16 * * *
+        end: 15 21 * * *
+        desiredReplicas: "3"
